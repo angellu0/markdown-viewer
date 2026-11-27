@@ -1,0 +1,34 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "markdown-viewer",
+  "outputfilename": "markdown-viewer",
+  "frontend:dir": "frontend",
+  "assetdir": "frontend/dist",
+  "author": {
+    "name": "Angel Lucero",
+    "email": "angellucero.dev@gmail.com"
+  },
+  "info": {
+    "companyName": "Angel Lucero",
+    "productName": "Markdown Viewer",
+    "productVersion": "0.1.0",
+    "copyright": "Angel Lucero",
+    "comments": "Visualizador de Markdown ligero"
+  },
+  "fileAssociations": [
+    {
+      "ext": "md",
+      "name": "Markdown",
+      "description": "Documento Markdown",
+      "iconName": "mdFile",
+      "role": "Viewer"
+    },
+    {
+      "ext": "markdown",
+      "name": "Markdown",
+      "description": "Documento Markdown",
+      "iconName": "mdFile",
+      "role": "Viewer"
+    }
+  ]
+}
