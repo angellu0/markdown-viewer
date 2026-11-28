@@ -33,7 +33,11 @@ func main() {
 		},
 		OnStartup:  app.startup,
 		OnShutdown: app.shutdown,
-		Bind:       []interface{}{app},
+		SingleInstanceLock: &options.SingleInstanceLock{
+			UniqueId:               "7c1f6a52-3b0e-4d58-9a4e-5d2b8c61f0a3",
+			OnSecondInstanceLaunch: app.onSecondInstance,
+		},
+		Bind: []interface{}{app},
 		Windows: &windows.Options{
 			Theme: windows.SystemDefault,
 		},

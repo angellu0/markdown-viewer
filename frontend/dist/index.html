@@ -34,16 +34,16 @@
       <span class="label">Markdown Viewer</span>
     </div>
     <nav>
-      <button id="nav-open" class="navitem" title="Abrir (Ctrl+O / Ctrl+1)">
+      <button id="nav-open" class="navitem" title="Abrir (Ctrl+O / Alt+1)">
         <svg class="ico"><use href="#i-folder-open"/></svg><span class="label">Abrir</span>
       </button>
-      <button id="nav-recents" class="navitem" title="Recientes (Ctrl+R / Ctrl+2)">
+      <button id="nav-recents" class="navitem" title="Recientes (Alt+2)">
         <svg class="ico"><use href="#i-clock"/></svg><span class="label">Recientes</span>
       </button>
     </nav>
     <div class="spacer"></div>
     <div class="group">
-      <button id="nav-about" class="navitem" title="Acerca de (Ctrl+3)">
+      <button id="nav-about" class="navitem" title="Acerca de (Alt+3)">
         <svg class="ico"><use href="#i-info"/></svg><span class="label">Acerca de</span>
       </button>
       <button id="nav-toggle" title="Contraer panel (Ctrl+B)">
@@ -53,7 +53,10 @@
   </aside>
 
   <div id="content">
-    <div id="topbar"><span id="title"></span></div>
+    <div id="head">
+      <div id="tabbar" hidden></div>
+      <div id="topbar"><span id="title"></span></div>
+    </div>
     <main id="home" hidden>
       <div class="row">
         <h2>Archivos recientes</h2>
@@ -77,9 +80,13 @@
       <h2>Atajos de teclado</h2>
       <dl class="keys">
         <dt><kbd>Ctrl</kbd> <kbd>O</kbd></dt><dd>Abrir archivo</dd>
-        <dt><kbd>Ctrl</kbd> <kbd>R</kbd></dt><dd>Recientes</dd>
-        <dt><kbd>Ctrl</kbd> <kbd>1</kbd>…<kbd>9</kbd></dt><dd>Ir a la opción del panel</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>1</kbd>…<kbd>8</kbd></dt><dd>Ir a la pestaña N</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>9</kbd></dt><dd>Ir a la última pestaña</dd>
+        <dt><kbd>Alt</kbd> <kbd>1</kbd>…<kbd>3</kbd></dt><dd>Panel: 1 Abrir, 2 Recientes, 3 Acerca de</dd>
         <dt><kbd>Ctrl</kbd> <kbd>B</kbd></dt><dd>Contraer o expandir el panel</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>W</kbd></dt><dd>Cerrar la pestaña activa</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>Tab</kbd></dt><dd>Pestaña siguiente</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Tab</kbd></dt><dd>Pestaña anterior</dd>
       </dl>
       <h2>Desarrollador</h2>
       <div class="dev">

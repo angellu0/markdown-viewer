@@ -14,7 +14,8 @@ Visualizador de Markdown de escritorio, ligero y rápido. Escrito en Go con [Wai
 - Renderizado de Markdown con GFM: tablas, listas de tareas, tachado, autoenlaces y notas al pie.
 - Resaltado de sintaxis en bloques de código (Go, TypeScript, JavaScript, Java, Python, JSON, YAML, Bash, SQL y otros).
 - Tema claro u oscuro según el sistema.
-- Recarga automática al guardar el archivo, conservando la posición de scroll.
+- Una sola ventana con pestañas: cada archivo abierto es una pestaña. Abrir otro `.md` (menú, recientes o doble clic) lo añade a la ventana existente.
+- Recarga automática al guardar el archivo, también en pestañas en segundo plano, conservando la posición de scroll.
 - Archivos recientes con su ruta, guardados entre sesiones (hasta 30).
 - Imágenes locales con ruta relativa.
 - Enlaces `http(s)` y `mailto` se abren en el sistema. Los enlaces a otros `.md` se abren dentro de la app.
@@ -28,9 +29,13 @@ El HTML crudo dentro del Markdown se descarta por seguridad.
 | Atajo | Acción |
 |---|---|
 | `Ctrl+O` | Abrir archivo |
-| `Ctrl+R` | Recientes |
-| `Ctrl+1` ... `Ctrl+9` | Ir a la opción del panel según su orden |
+| `Ctrl+1` ... `Ctrl+8` | Ir a la pestaña N |
+| `Ctrl+9` | Ir a la última pestaña |
+| `Alt+1` ... `Alt+3` | Opciones del panel: 1 Abrir, 2 Recientes, 3 Acerca de |
 | `Ctrl+B` | Contraer o expandir el panel |
+| `Ctrl+W` | Cerrar la pestaña activa |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Pestaña siguiente o anterior (también `Ctrl+AvPág` / `Ctrl+RePág`) |
+| Clic central sobre una pestaña | Cerrarla |
 
 ## Uso
 
@@ -38,7 +43,7 @@ El HTML crudo dentro del Markdown se descarta por seguridad.
 markdown-viewer.exe [archivo.md]
 ```
 
-Sin argumentos muestra la lista de archivos recientes. Con el instalador, el doble clic sobre un `.md` lo abre directamente.
+Sin argumentos muestra la lista de archivos recientes. Con el instalador, el doble clic sobre un `.md` lo abre directamente. Si la app ya está abierta, el archivo se añade como pestaña nueva en la misma ventana.
 
 ## Requisitos para compilar
 
@@ -99,11 +104,10 @@ Reemplaza `build/appicon.png` (PNG cuadrado de 1024x1024 con fondo transparente)
 - [x] Visor con recientes, tema del sistema, resaltado de sintaxis y recarga automática
 - [x] Panel lateral y pantalla "Acerca de"
 - [x] Instalador de Windows con asociación de archivos
-- [ ] Instancia única: abrir nuevos archivos en la ventana existente
+- [x] Instancia única y pestañas de documentos
 - [ ] Arrastrar y soltar archivos
 - [ ] Soporte para Linux
 - [ ] Edición de documentos
-- [ ] Pestañas de documentos
 
 ## Autor
 

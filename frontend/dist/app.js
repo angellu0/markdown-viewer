@@ -3,67 +3,148 @@
   const $ = (id) => document.getElementById(id);
   const home = $("home"), doc = $("doc"), err = $("error"), title = $("title");
   const content = $("content"), appEl = $("app"), navRecents = $("nav-recents");
+  const tabbar = $("tabbar");
   const icon = (id) => `<svg class="ico"><use href="#i-${id}"/></svg>`;
-  let current = null; // {path, dir}
 
-  function show(view) {
-    home.hidden = view !== "home";
-    doc.hidden = view !== "doc";
-    $("about").hidden = view !== "about";
-    err.hidden = view !== "error";
-    navRecents.classList.toggle("active", view === "home");
-    $("nav-about").classList.toggle("active", view === "about");
+  // Estado: una pestaña por archivo abierto.
+  // tab = {path, name, dir, rendered (HTML ya procesado), scroll}
+  const tabs = [];
+  let active = -1;
+  let view = "home"; // home | doc | about | error
+
+  function show(v) {
+    view = v;
+    home.hidden = v !== "home";
+    doc.hidden = v !== "doc";
+    $("about").hidden = v !== "about";
+    err.hidden = v !== "error";
+    navRecents.classList.toggle("active", v === "home");
+    $("nav-about").classList.toggle("active", v === "about");
+    renderTabs();
   }
 
-  async function showAbout() {
-    const i = await go().About();
-    $("about-version").textContent = i.version;
-    $("about-runtime").textContent = i.runtime;
-    $("about-platform").textContent = i.platform;
-    title.textContent = "";
-    document.title = "Acerca de - Markdown Viewer";
-    show("about");
+  // ---------- Pestañas ----------
+  function renderTabs() {
+    tabbar.hidden = tabs.length === 0;
+    tabbar.textContent = "";
+    tabs.forEach((t, i) => {
+      const el = document.createElement("div");
+      el.className = "tab" + (view === "doc" && i === active ? " active" : "");
+      el.title = t.path;
+      el.innerHTML = `<span class="tname"></span><button class="tclose" title="Cerrar (Ctrl+W)">${icon("x")}</button>`;
+      el.querySelector(".tname").textContent = t.name;
+      el.onclick = () => activate(i);
+      el.onauxclick = (e) => { if (e.button === 1) { e.preventDefault(); closeTab(i); } };
+      el.querySelector(".tclose").onclick = (e) => { e.stopPropagation(); closeTab(i); };
+      tabbar.appendChild(el);
+    });
+    const a = tabbar.querySelector(".tab.active");
+    if (a) a.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
-  function setCollapsed(c) {
-    appEl.classList.toggle("collapsed", c);
-    $("nav-toggle").title = (c ? "Expandir" : "Contraer") + " panel (Ctrl+B)";
-    try { localStorage.setItem("collapsed", c ? "1" : "0"); } catch (_) {}
+  // La rueda del ratón desplaza la barra de pestañas en horizontal.
+  tabbar.addEventListener("wheel", (e) => {
+    if (e.deltaY) { tabbar.scrollLeft += e.deltaY; e.preventDefault(); }
+  }, { passive: false });
+
+  function saveScroll() {
+    if (view === "doc" && tabs[active]) tabs[active].scroll = content.scrollTop;
   }
 
+  function activate(i) {
+    const t = tabs[i];
+    if (!t) return;
+    saveScroll();
+    active = i;
+    doc.innerHTML = t.rendered;
+    title.textContent = t.path;
+    document.title = t.name + " - Markdown Viewer";
+    show("doc");
+    content.scrollTop = t.scroll || 0;
+  }
+
+  function closeTab(i) {
+    const t = tabs[i];
+    if (!t) return;
+    go().CloseFile(t.path);
+    const wasActiveDoc = view === "doc" && i === active;
+    tabs.splice(i, 1);
+    if (tabs.length === 0) { active = -1; showHome(); return; }
+    if (wasActiveDoc) activate(Math.min(i, tabs.length - 1));
+    else { if (i < active) active--; else if (i === active) active = Math.min(i, tabs.length - 1); renderTabs(); }
+  }
+
+  function cycle(step) {
+    if (tabs.length === 0) return;
+    const from = view === "doc" ? active : (step > 0 ? -1 : 0);
+    activate((from + step + tabs.length) % tabs.length);
+  }
+
+  // ---------- Render ----------
   function fileUrl(dir, src) {
     if (/^([a-z][a-z0-9+.-]*:|\/\/|#|data:)/i.test(src)) return null;
     const sep = dir.includes("\\") ? "\\" : "/";
-    let rel = decodeURI(src.split(/[?#]/)[0]).replace(/[\\/]/g, sep);
+    const rel = decodeURI(src.split(/[?#]/)[0]).replace(/[\\/]/g, sep);
     const abs = /^([a-z]:|[\\/])/i.test(rel) ? rel : dir + sep + rel;
     return "/_f?p=" + encodeURIComponent(abs);
   }
 
-  function render(res, keepScroll) {
-    const y = keepScroll ? content.scrollTop : 0;
-    current = res;
-    title.textContent = res.path;
-    document.title = res.name + " - Markdown Viewer";
-    doc.innerHTML = res.html;
-    doc.querySelectorAll("img").forEach((img) => {
+  // Procesa el HTML del documento fuera del DOM visible: imágenes locales y resaltado.
+  function build(res) {
+    const el = document.createElement("div");
+    el.innerHTML = res.html;
+    el.querySelectorAll("img").forEach((img) => {
       const u = fileUrl(res.dir, img.getAttribute("src") || "");
       if (u) img.src = u;
     });
-    doc.querySelectorAll("pre code").forEach((el) => hljs.highlightElement(el));
-    show("doc");
-    content.scrollTop = y;
+    el.querySelectorAll("pre code").forEach((c) => hljs.highlightElement(c));
+    return el.innerHTML;
   }
 
   async function open(path) {
     try {
-      render(await go().Open(path), false);
+      const res = await go().Open(path);
+      const rendered = build(res);
+      const i = tabs.findIndex((t) => t.path === res.path);
+      if (i >= 0) {
+        tabs[i].rendered = rendered;
+        activate(i);
+      } else {
+        tabs.push({ path: res.path, name: res.name, dir: res.dir, rendered, scroll: 0 });
+        activate(tabs.length - 1);
+      }
     } catch (e) {
       err.textContent = "No se pudo abrir " + path + ": " + e;
       show("error");
     }
   }
 
+  // Un archivo abierto cambió en disco.
+  function onFileUpdated(res) {
+    const i = tabs.findIndex((t) => t.path === res.path);
+    if (i < 0) return;
+    tabs[i].rendered = build(res);
+    if (view === "doc" && i === active) {
+      const y = content.scrollTop;
+      doc.innerHTML = tabs[i].rendered;
+      content.scrollTop = y;
+    }
+  }
+
+  // ---------- Otras vistas ----------
+  async function showAbout() {
+    const i = await go().About();
+    $("about-version").textContent = i.version;
+    $("about-runtime").textContent = i.runtime;
+    $("about-platform").textContent = i.platform;
+    saveScroll();
+    title.textContent = "";
+    document.title = "Acerca de - Markdown Viewer";
+    show("about");
+  }
+
   async function showHome() {
+    saveScroll();
     const list = (await go().Recents()) || [];
     const ul = $("recents");
     ul.textContent = "";
@@ -91,21 +172,49 @@
     const p = await go().Pick();
     if (p) open(p);
   }
+
+  function setCollapsed(c) {
+    appEl.classList.toggle("collapsed", c);
+    $("nav-toggle").title = (c ? "Expandir" : "Contraer") + " panel (Ctrl+B)";
+    try { localStorage.setItem("collapsed", c ? "1" : "0"); } catch (_) {}
+  }
+
+  // ---------- Eventos ----------
   $("nav-open").onclick = pick;
   navRecents.onclick = showHome;
   $("nav-about").onclick = showAbout;
   $("nav-toggle").onclick = () => setCollapsed(!appEl.classList.contains("collapsed"));
+  $("btn-clear").onclick = async () => { await go().ClearRecents(); showHome(); };
+
   document.addEventListener("keydown", (e) => {
     if (e.key === "F5") { e.preventDefault(); return; }
-    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-    const k = e.key.toLowerCase();
     const items = document.querySelectorAll("#sidebar .navitem");
+
+    // Alt+1..9: opciones del panel lateral
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^[1-9]$/.test(e.key)) {
+      if (items[e.key - 1]) { e.preventDefault(); items[e.key - 1].click(); }
+      return;
+    }
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+
+    // Pestañas
+    if (k === "tab" || k === "pagedown" || k === "pageup") {
+      e.preventDefault();
+      cycle(k === "pageup" || (k === "tab" && e.shiftKey) ? -1 : 1);
+      return;
+    }
+    if (e.shiftKey) return;
+    if (/^[1-9]$/.test(k)) { // Ctrl+1..8: pestaña N, Ctrl+9: la última
+      e.preventDefault();
+      const i = k === "9" ? tabs.length - 1 : Number(k) - 1;
+      if (tabs[i]) activate(i);
+      return;
+    }
+    if (k === "w") { e.preventDefault(); if (view === "doc") closeTab(active); return; }
     if (k === "o") { e.preventDefault(); pick(); }
-    else if (k === "r") { e.preventDefault(); navRecents.click(); }
     else if (k === "b") { e.preventDefault(); $("nav-toggle").click(); }
-    else if (/^[1-9]$/.test(k) && items[k - 1]) { e.preventDefault(); items[k - 1].click(); }
   });
-  $("btn-clear").onclick = async () => { await go().ClearRecents(); showHome(); };
 
   // Enlaces: externos al navegador, .md relativos dentro de la app.
   document.addEventListener("click", (e) => {
@@ -114,19 +223,20 @@
     const href = a.getAttribute("href");
     if (href.startsWith("#")) return;
     e.preventDefault();
+    const cur = tabs[active];
     if (/^(https?|mailto):/i.test(href)) {
       window.runtime.BrowserOpenURL(href);
-    } else if (current && /\.(md|markdown)([?#]|$)/i.test(href)) {
-      const u = fileUrl(current.dir, href);
+    } else if (cur && /\.(md|markdown)([?#]|$)/i.test(href)) {
+      const u = fileUrl(cur.dir, href);
       if (u) open(decodeURIComponent(u.slice("/_f?p=".length)));
     }
   });
 
   window.addEventListener("DOMContentLoaded", async () => {
     try { setCollapsed(localStorage.getItem("collapsed") === "1"); } catch (_) {}
-    window.runtime.EventsOn("file-updated", (res) => render(res, true));
+    window.runtime.EventsOn("file-updated", onFileUpdated);
+    window.runtime.EventsOn("open-path", open);
     const initial = await go().Initial();
     if (initial) open(initial); else showHome();
   });
 })();
-
